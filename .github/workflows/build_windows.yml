@@ -1,0 +1,42 @@
+name: Build Windows Exe
+
+on:
+  push:
+    branches: [ "main" ] # 或者是 master，取决于你的主分支名字
+  workflow_dispatch: # 允许手动点击按钮触发构建
+
+jobs:
+  build:
+    runs-on: windows-latest # 关键：使用 Windows 环境
+
+    steps:
+      - uses: actions/checkout@v3
+
+      # 1. 安装 Flutter 环境
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          architecture: x64
+
+      # 2. 开启 Windows 支持
+      - name: Enable Windows Support
+        run: flutter config --enable-windows-desktop
+
+      # 3. 安装依赖
+      - name: Install dependencies
+        run: flutter pub get
+
+      # 4. 执行构建
+      - name: Build Windows
+        run: flutter build windows --release
+
+      # 5. (可选) 把产物压缩，方便下载
+      - name: Compress Release Folder
+        run: Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath windows_release.zip
+
+      # 6. 上传构建结果到 GitHub Actions 页面
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-app-release
+          path: windows_release.zip
